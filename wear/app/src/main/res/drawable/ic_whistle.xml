@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small white icon for the watch face during a match. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M9,8h12v4h-5.2A6.5,6.5 0 1,1 9,8zM9,11a3.5,3.5 0 1,0 0.001,0zM14,4h3v3h-3z" />
+</vector>

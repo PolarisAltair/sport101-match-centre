@@ -1,0 +1,15 @@
+# Voice comms media server (LiveKit, self-hosted). Phones reach it through Caddy (wss://<domain>/rtc) for
+# signalling, then send audio straight to this server: UDP 7882, or TCP 7881 where UDP is blocked.
+# The API key and secret come from .env (LIVEKIT_KEYS, set by deploy/voice-setup.sh).
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+room:
+  empty_timeout: 600
+  # Voice rooms hold a few officials (who may join is set by their tokens); a match's camera room holds up to 4
+  # supporters' cameras and everyone watching them on the match page.
+  max_participants: 500
+logging:
+  level: info

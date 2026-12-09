@@ -1,0 +1,16 @@
+{
+  "appId": "ae.sport101.officials",
+  "appName": "Sport101 Officials",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": ["app.sport101.ae"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

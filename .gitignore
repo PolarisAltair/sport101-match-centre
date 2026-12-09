@@ -1,0 +1,16 @@
+node_modules/
+data/
+backups/
+*.db*
+.env
+builds/
+*/build/
+**/build/
+.gradle/
+officials/www/
+officials/android/local.properties
+.projdoc-upload.md
+.DS_Store
+*.jks
+*.pem
+*_deploy_key*

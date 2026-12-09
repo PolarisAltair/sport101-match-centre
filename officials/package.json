@@ -1,0 +1,21 @@
+{
+  "name": "sport101-officials",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sport101 Officials: the referee app, the 4th official app and the pitch hub as one installed app for iPhone and Android.",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "sync": "node scripts/build-web.mjs && npx cap sync",
+    "android": "node scripts/build-web.mjs && npx cap sync android && npx cap open android",
+    "ios": "node scripts/build-web.mjs && npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/core": "8.5.3",
+    "@capacitor/ios": "8.5.3",
+    "@capacitor-community/keep-awake": "8.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3"
+  }
+}

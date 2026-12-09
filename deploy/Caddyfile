@@ -1,0 +1,42 @@
+# Caddy fetches and renews the HTTPS certificates for these names automatically.
+# The netball, basketball, football and cricket sites are the same app: each shows its sport because of its name (netball.…, cricket.…).
+{$DOMAIN}, {$NETBALL_DOMAIN:netball.sport101.ae}, {$BASKETBALL_DOMAIN:basketball.sport101.ae}, {$FOOTBALL_DOMAIN:football.sport101.ae}, {$CRICKET_DOMAIN:cricket.sport101.ae} {
+	encode gzip
+	# Voice comms: the media server's signalling (only answers once voice is set up).
+	@voice path /rtc /rtc/*
+	handle @voice {
+		reverse_proxy livekit:7880
+	}
+	reverse_proxy app:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+	}
+}
+
+# The bare domain and www send visitors to the Match Centre (temporary redirect,
+# so sport101.ae can later have its own home page).
+sport101.ae, www.sport101.ae {
+	redir https://{$DOMAIN}{uri}
+}
+
+# Marketing site (static files in ./site).
+sport101.net {
+	root * /srv/site
+	encode gzip
+	file_server
+	header Strict-Transport-Security "max-age=31536000"
+}
+# Other names for the marketing site forward to it (permanent).
+www.sport101.net, sportclub101.com, www.sportclub101.com {
+	redir https://sport101.net{uri} permanent
+}
+
+# Studs & Straps (Polaris Altair) — a separate app on this server, reached over the
+# shared edge-net network. Keep this block: their site depends on it.
+beta.studsandstraps.com {
+	encode gzip
+	reverse_proxy studsandstraps-app:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+	}
+}

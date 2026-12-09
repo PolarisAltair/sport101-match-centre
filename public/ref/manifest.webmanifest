@@ -1,0 +1,11 @@
+{
+  "name": "Rugby Match Centre – Referee",
+  "short_name": "Ref",
+  "start_url": "/ref/",
+  "scope": "/ref/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1210",
+  "theme_color": "#0b1210",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

@@ -1,0 +1,7 @@
+<resources>
+  <!-- Swipe-to-close is off so a stray swipe never leaves a match; the back button is handled in the app. -->
+  <style name="AppTheme" parent="@android:style/Theme.DeviceDefault">
+    <item name="android:windowSwipeToDismiss">false</item>
+    <item name="android:windowBackground">@android:color/black</item>
+  </style>
+</resources>

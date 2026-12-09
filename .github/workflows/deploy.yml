@@ -1,0 +1,76 @@
+# Every push to main: type-check and test, then deploy to app.sport101.ae.
+# Server side is set up once with deploy/setup-auto-deploy.sh.
+# Secrets (repo Settings → Secrets and variables → Actions):
+#   DEPLOY_SSH_KEY       the private half of sport101_deploy_key
+#   DEPLOY_KNOWN_HOSTS   the line the setup script prints (pins the server's identity)
+name: Deploy Sport101
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      allow_config_removals:
+        description: "Allow this deploy to remove lines from Caddyfile / docker-compose.yml on the server"
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: ec2-98-95-29-30.compute-1.amazonaws.com
+  DEPLOY_USER: sport101-deploy
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$KNOWN" ]; then printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          else ssh-keyscan -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts; fi
+
+      - name: Upload code
+        run: |
+          echo "${GITHUB_SHA::7} $(date -u +%F)" > REVISION
+          rsync -az --delete \
+            --exclude node_modules --exclude .git --exclude .github \
+            --exclude /data --exclude /backups --exclude /.env --exclude /builds \
+            --exclude /watch --exclude /wear --exclude /officials \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:incoming/"
+
+      - name: Release (backup, rebuild, restart)
+        run: |
+          ARG=""
+          [ "${{ inputs.allow_config_removals }}" = "true" ] && ARG="--allow-config-removals"
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            "sudo /usr/local/sbin/sport101-release $ARG"
+
+      - name: Check the site answers
+        run: |
+          sleep 10
+          curl -fsS -o /dev/null -w "app.sport101.ae: %{http_code}\n" https://app.sport101.ae/

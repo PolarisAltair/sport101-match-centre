@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<meta name="robots" content="noindex">
+<title>Listen · Voice</title>
+<link rel="stylesheet" href="voice.css">
+</head>
+<body>
+<main id="app" class="pad"><p class="muted">Loading…</p></main>
+<script src="voice.js"></script>
+<script>
+// Listen only: referee managers and league administrators (signed in to the admin), or a stream provider (?k=key).
+(() => {
+  const q = new URLSearchParams(location.search), f = q.get('f'), k = q.get('k');
+  const $ = document.getElementById('app'), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ERR = { voice_off: 'Match Comms is switched off for this match.', sign_in: 'Sign in to the admin first (referee managers and league administrators).', bad_key: 'This link is not valid.', voice_not_set_up: 'The voice server is not set up yet.' };
+  let info, session;
+  const api = async p => { const r = await fetch(p, { cache: 'no-store', credentials: 'same-origin' }); const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.error || r.statusText); return b; };
+  const url = () => `/api/voice/${f}/listen${k ? '?k=' + encodeURIComponent(k) : ''}`;
+  // Ways out: the match page, and for signed-in staff their home page and sign out.
+  const nav = () => `<p class="muted small" style="margin-top:24px"><a href="/matches/${esc(f)}">Match page</a>${k ? '' : ` · <a href="/admin">Home</a> · <a href="#" id="so">Sign out</a>`}</p>`;
+  document.addEventListener('click', e => { if (e.target.id === 'so') { e.preventDefault(); const fm = document.createElement('form'); fm.method = 'post'; fm.action = '/admin/logout'; document.body.append(fm); fm.submit(); } });
+  function render(st) {
+    const s = st || session?.state;
+    $.innerHTML = `<h1>Listen</h1><p class="muted">${esc(info.match.home)} v ${esc(info.match.away)}${info.match.venue ? ' · ' + esc(info.match.venue) : ''}</p>
+      ${!session ? '<button class="primary big" id="go">Start listening</button>'
+      : `<div class="status ${s.status === 'connected' ? 'on' : 'off'}"><b>${s.status === 'connected' ? 'Listening' : esc(s.status)}</b></div>
+        ${s.needsTap ? '<button class="primary" id="tap">Tap to hear</button>' : ''}
+        <ul class="people">${s.people.map(p => `<li class="${s.speaking.has(p.id) ? 'talk' : ''}">${esc(p.name)} <small>${p.mode === 'open' ? 'open mic' : p.mode === 'ptt' ? 'push-to-talk' : 'listening'}</small></li>`).join('') || '<li class="muted">Nobody in the room yet</li>'}</ul>
+        <button class="ghost" id="stop">Stop</button>`}${nav()}`;
+    const go = document.getElementById('go'), stop = document.getElementById('stop'), tap = document.getElementById('tap');
+    if (go) go.onclick = async () => { try { info = await api(url()); session = await Sport101Voice.join({ info, onChange: render }); render(); } catch (e) { $.insertAdjacentHTML('beforeend', `<p class="err">${esc(ERR[e.message] || e.message)}</p>`); } };
+    if (stop) stop.onclick = async () => { await session.leave(); session = null; render(); };
+    if (tap) tap.onclick = () => session.tapToHear();
+  }
+  api(url()).then(i => { info = i; render(); }, e => { $.innerHTML = `<h1>Listen</h1><p class="err">${esc(ERR[e.message] || e.message)}</p>${e.message === 'sign_in' ? `<p><a class="primary" href="/login?next=${encodeURIComponent('/admin')}">Sign in</a></p>` : ''}${nav()}`; });
+})();
+</script>
+</body>
+</html>

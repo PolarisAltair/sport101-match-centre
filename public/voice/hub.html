@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<meta name="robots" content="noindex">
+<title>Pitch hub · Voice</title>
+<link rel="stylesheet" href="voice.css">
+</head>
+<body>
+<main id="app" class="pad"><p class="muted">Loading…</p></main>
+<script src="voice.js"></script>
+<script>
+// Pitch hub: the phone at halfway with the lapel mic receiver plugged in. It sends the referee's open mic to the
+// match's room and records it. It does not play the room (no feedback into the mic). Keep it on power and Wi-Fi.
+(() => {
+  // On the website the hub link carries the match and its secret (?f=…&k=…). Inside the installed app the link is
+  // pasted once and remembered on the phone; the app also says which server to talk to.
+  const APP = window.SPORT101_APP || null, API = APP ? APP.api : '';
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('s101:hub') || 'null'); } catch { return null; } })();
+  const q = new URLSearchParams(location.search);
+  let f = q.get('f') || saved?.f, k = q.get('k') || saved?.k || '';
+  const $ = document.getElementById('app'), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let info, session, devs = [], dev = '', lock;
+  const api = async p => { const r = await fetch(API + p, { cache: 'no-store' }); const b = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(b.error || r.statusText), { status: r.status }); return b; };
+  const ERR = { voice_off: 'Match Comms is switched off for this match.', bad_link: 'This hub link is no longer valid. Ask the league for a new one.', voice_not_set_up: 'The voice server is not set up yet.' };
+  async function upload(blob, m) {
+    const r = await fetch(`${API}/api/voice/${f}/clips?k=${encodeURIComponent(k)}&kind=open&ms=${m.ms}&started=${encodeURIComponent(m.started)}`, { method: 'POST', headers: { 'Content-Type': blob.type.split(';')[0] }, body: blob });
+    if (!r.ok) throw new Error('upload');
+  }
+  function render(st) {
+    if (!info) return;
+    const s = st || session?.state;
+    const live = s && s.status === 'connected';
+    $.innerHTML = `<h1>Pitch hub</h1><p class="muted">${esc(info.match.home)} v ${esc(info.match.away)}${info.match.venue ? ' · ' + esc(info.match.venue) : ''}</p>
+      ${!session ? `<div class="box"><p>Plug the lapel mic receiver into this phone, clip the transmitter on the referee's collar and switch it on.</p>
+        <label>Microphone<select id="dev">${devs.map(d => `<option value="${esc(d.deviceId)}"${d.deviceId === dev ? ' selected' : ''}>${esc(d.label || 'Microphone')}</option>`).join('')}</select></label>
+        <p class="muted small">Choose the receiver (e.g. "Lark M2S" or "USB audio"), not the phone's own microphone.</p>
+        <button class="primary big" id="go">Start: referee live</button></div>`
+      : `<div class="status ${live ? 'on' : 'off'}"><b>${live ? 'Referee is live' : s.status === 'reconnecting' ? 'Reconnecting…' : esc(s.status)}</b>
+          <div class="meter"><i style="width:${Math.round(Math.min(1, s.level * 2.2) * 100)}%"></i></div>
+          <small>${s.uploaded} minute${s.uploaded === 1 ? '' : 's'} recorded${s.failed ? ` · ${s.failed} not uploaded` : ''}</small></div>
+        <h2>In the room</h2><ul class="people">${s.people.map(p => `<li class="${s.speaking.has(p.id) ? 'talk' : ''}">${esc(p.name)}</li>`).join('') || '<li class="muted">Nobody else yet</li>'}</ul>
+        <button class="ghost" id="stop">Stop</button><p class="muted small">Keep this screen open, on power. The bar moves when the referee speaks.</p>`}
+      ${APP && !session ? '<p><button class="ghost" id="newlink">Use another hub link</button> <button class="ghost" id="home">Switch app</button></p>' : ''}`;
+    const go = document.getElementById('go'), sel = document.getElementById('dev'), stop = document.getElementById('stop');
+    if (sel) sel.onchange = () => dev = sel.value;
+    const nl = document.getElementById('newlink'), hm = document.getElementById('home');
+    if (nl) nl.onclick = () => { try { localStorage.removeItem('s101:hub'); } catch {} f = k = ''; askLink(); };
+    if (hm) hm.onclick = () => { try { localStorage.removeItem('s101:mode'); } catch {} location.href = 'index.html'; };
+    if (go) go.onclick = start;
+    if (stop) stop.onclick = async () => { await session.leave(); session = null; try { lock && lock.release(); } catch {}
+      try { await window.Capacitor?.Plugins?.KeepAwake?.allowSleep(); await window.Capacitor?.Plugins?.OfficialsAudio?.stopVoice(); } catch {} render(); };
+  }
+  async function start() {
+    try {
+      info = await api(`/api/voice/${f}/hub?k=${encodeURIComponent(k)}`);   // a fresh token
+      session = await Sport101Voice.join({ info, play: false, deviceId: dev || undefined, upload, onChange: render });
+      try { lock = await navigator.wakeLock.request('screen'); } catch {}
+      try { await window.Capacitor?.Plugins?.KeepAwake?.keepAwake(); await window.Capacitor?.Plugins?.OfficialsAudio?.startVoice({ title: 'Pitch hub: referee live', mic: true }); } catch {}
+      render();
+    } catch (e) { $.insertAdjacentHTML('beforeend', `<p class="err">${esc(ERR[e.message] || 'Could not start: ' + (e.message || e))}</p>`); }
+  }
+  function askLink(err) {
+    $.innerHTML = `<h1>Pitch hub</h1>${err ? `<p class="err">${esc(err)}</p>` : ''}<div class="box"><p>Paste the hub link for this match. The league makes it on the fixture page under Match Comms.</p>
+      <label>Hub link<input id="link" type="url" placeholder="https://app.sport101.ae/voice/hub.html?f=…&k=…" style="width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid #24322c;background:#0b1210;color:#f2f6f4"></label>
+      <button class="primary big" id="use">Use this link</button>${APP ? '<button class="ghost" id="home">← Choose again</button>' : ''}</div>`;
+    document.getElementById('use').onclick = () => {
+      try { const u = new URL(document.getElementById('link').value.trim()); f = u.searchParams.get('f'); k = u.searchParams.get('k') || '';
+        if (!f || !k) throw 0; localStorage.setItem('s101:hub', JSON.stringify({ f, k })); boot(); } catch { askLink("That isn't a hub link."); }
+    };
+    const home = document.getElementById('home'); if (home) home.onclick = () => { try { localStorage.removeItem('s101:mode'); } catch {} location.href = 'index.html'; };
+  }
+  async function boot() {
+    if (!f || !k) return askLink();
+    try { info = await api(`/api/voice/${f}/hub?k=${encodeURIComponent(k)}`); }
+    catch (e) { if (APP && (e.status === 401 || e.status === 404 || e.status === 409)) return askLink(ERR[e.message] || e.message); $.innerHTML = `<h1>Pitch hub</h1><p class="err">${esc(ERR[e.message] || e.message)}</p>${APP ? '<button class="ghost" id="home">← Choose again</button>' : ''}`;
+      const hm = document.getElementById('home'); if (hm) hm.onclick = () => { try { localStorage.removeItem('s101:mode'); } catch {} location.href = 'index.html'; }; return; }
+    devs = await Sport101Voice.devices(); dev = (devs.find(d => /usb|lark|hollyland|wireless|dji|rode/i.test(d.label)) || devs[0] || {}).deviceId || '';
+    render();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

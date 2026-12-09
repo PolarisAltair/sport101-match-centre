@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sport101 Officials</string>
+    <string name="title_activity_main">Sport101 Officials</string>
+    <string name="package_name">ae.sport101.officials</string>
+    <string name="custom_url_scheme">ae.sport101.officials</string>
+</resources>

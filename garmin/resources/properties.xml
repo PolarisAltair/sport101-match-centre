@@ -1,0 +1,4 @@
+<properties>
+    <!-- Which Match Centre the watch talks to. For testing in the simulator against the Mac: http://localhost:3000/ -->
+    <property id="server" type="string">https://app.sport101.ae/</property>
+</properties>

@@ -1,0 +1,46 @@
+# Live server: the app behind Caddy, which gets and renews free HTTPS
+# certificates automatically. Settings come from .env (made by deploy/install.sh).
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      LIVEKIT_API_URL: http://livekit:7880   # the media server, inside Docker (to take a camera off at once)
+    volumes:
+      - ./data:/app/data          # the database
+      - ./backups:/app/backups    # nightly copies, last 14 kept
+  # Voice comms (major games): our own media server. Started only once deploy/voice-setup.sh has run.
+  livekit:
+    image: livekit/livekit-server:v1.9.12
+    profiles: ["voice"]
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-none}: ${LIVEKIT_API_SECRET:-none}"
+    ports: ["7881:7881/tcp", "7882:7882/udp"]
+    volumes:
+      - ./deploy/livekit.yaml:/etc/livekit.yaml:ro
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/site:ro         # the marketing site (sport101.net)
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    # Shared with the Studs & Straps container (Polaris Altair) so Caddy can reach it. Leave in place.
+    networks:
+      - default
+      - edge-net
+volumes:
+  caddy_data:
+  caddy_config:
+networks:
+  edge-net:
+    external: true   # created by Studs & Straps' own install; shared, do not remove

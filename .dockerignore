@@ -1,0 +1,10 @@
+node_modules
+data
+backups
+watch
+wear
+docs
+test
+.env
+*.zip
+site
