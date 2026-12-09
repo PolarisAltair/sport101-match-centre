@@ -41,6 +41,7 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+# edge-net is created by Studs & Straps' own install; shared, do not remove.
 networks:
   edge-net:
-    external: true   # created by Studs & Straps' own install; shared, do not remove
+    external: true
