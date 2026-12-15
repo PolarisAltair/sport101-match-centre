@@ -50,8 +50,9 @@ Requires a Wear OS 3 watch or later (Galaxy Watch 4 onwards, Pixel Watch and oth
 | News app | No |
 | Government app | No |
 | Financial features | None |
-| Health | No health features (Wear OS app does not use Health Services) |
-| Foreground service | Special use: "Rugby referee match timer: keeps the match clock, sin-bin and head-injury timers and their vibration alerts running with the screen off during a match. Starts at kick-off, stops at full time." Video link if asked: record the emulator (see README) |
+| Health apps | Yes: **Activity and fitness** (the referee's own steps, distance and heart rate during a match, sent to their private referee profile). Not a medical device, no diagnosis |
+| Health permissions (if asked) | Heart rate (`health.READ_HEART_RATE` / Body sensors): "Records the referee's heart rate (lowest, highest, average) during the match they officiate, shown only to them and their referee managers." Activity recognition: "Counts the referee's steps during the match." |
+| Foreground service | **Special use**: "Rugby referee match timer: keeps the match clock, sin-bin and head-injury timers and their vibration alerts running with the screen off during a match. Starts at kick-off, stops at full time." **Health**: "Reads the step counter and heart-rate sensor during the match for the referee's own fitness record." Video link if asked: record the emulator (see README) |
 
 ### App access: reviewer login
 Create a referee called "Google Play Review" in Admin → Referees, with its own email and PIN, appointed to one test fixture. In Play: "All or some functionality is restricted" → add instructions:
@@ -65,7 +66,9 @@ Create a referee called "Google Play Review" in Admin → Referees, with its own
   - **App activity → Other user-generated content**: match events (scores, cards, replacements by shirt number) and referee notes.
   - **App info and performance → none.**
   - **Device or other IDs → Device or other IDs**: random device identifier created when the watch is paired (used to prevent duplicate uploads).
-- Not collected: location, personal info (name/email are entered in the referee's web account, not in the watch app), contacts, audio (speech recognition is done by the watch's own speech service; only the recognised number reaches the app), health, photos, financial info.
+  - **Health and fitness → Health info**: heart rate during the match (lowest, highest, average). **Optional** (the referee can refuse the permission), purpose App functionality, not shared.
+  - **Health and fitness → Fitness info**: steps and distance during the match. **Optional**, App functionality, not shared.
+- Not collected: location, personal info (name/email are entered in the referee's web account, not in the watch app), contacts, audio (speech recognition is done by the watch's own speech service; only the recognised number reaches the app), photos, financial info.
 
 ## Release (Test and release → Testing → Internal testing)
 1. Create a tester list (email list) with the referees' Google account addresses.
