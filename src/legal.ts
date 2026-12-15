@@ -56,7 +56,7 @@ export function privacyPage() {
     <h2>How long we keep it</h2>
     <p>While you use the Match Centre, and for up to 24 months after your last visit. After that we delete it, unless the law requires us to keep it.</p>
     <h2>Your rights</h2>
-    <p>You can ask to see, correct or delete your data, or withdraw your consent, by contacting ${contact()}.</p>
+    <p>You can ask to see, correct or delete your data, or withdraw your consent, by contacting ${contact()}. <a href="/delete-data">How to have your data deleted</a>.</p>
     <h2>Cookies</h2>
     <p>We use one cookie to keep you signed in. It is needed for the Match Centre to work. We do not use advertising or tracking cookies.</p>
     <h2>Players and match information</h2>
@@ -80,5 +80,35 @@ export function privacyPage() {
     <h2>Under 18?</h2>
     <p>If you are under 18, please ask a parent or guardian before signing in.</p>
     <p class="note">See also our <a href="/terms">terms of use</a>.</p>
+  </article>`);
+}
+
+// Linked from Google Play's Data safety form ("request that your data is deleted").
+export function deleteDataPage() {
+  return page('Delete your data', html`<article class="legal">
+    <h1>Delete your data</h1><p class="note">Sport101 Officials, Sport101 Ref and the Sport101 Match Centre · run by ${OPERATOR}</p>
+    <p>This page explains how officials, players, parents and other users of the Sport101 apps (Sport101 Officials on Android and iPhone, the Sport101 Ref watch apps) and the Match Centre at app.sport101.ae can ask for their data to be deleted.</p>
+    <h2>How to ask</h2>
+    <ol>
+      <li>Email ${contact()} from the email address you use to sign in, with the subject <b>Delete my data</b>.</li>
+      <li>Say which account it is (referee or official, staff, player or parent, viewer) and whether you want your whole account deleted or only some data (for example your fitness figures or Match Comms recordings).</li>
+      <li>We confirm the request by email and complete it within 30 days. Your referee manager or club may be told that the account was closed.</li>
+    </ol>
+    <h2>What is deleted</h2>
+    <ul>
+      <li>Your sign-in (email, PIN or password) and profile: name, mobile number, home address and emirate.</li>
+      <li>Referee fitness figures sent by the watch (steps, distance, heart rate).</li>
+      <li>Match Comms voice recordings of you.</li>
+      <li>Uploaded certificates and documents, availability, game plans, season plans and your answers to appointments.</li>
+      <li>Unscheduled (watch-only) matches you recorded, and paired watches.</li>
+    </ul>
+    <h2>What is kept, and for how long</h2>
+    <ul>
+      <li><b>Official match records</b> (results, scores, cards and the match report) belong to the competition and are kept by its organiser for as long as the competition's records are kept. Your name may be replaced by "Former official".</li>
+      <li><b>Disciplinary records</b> (card reports and hearings) are kept for as long as the competition's rules require, normally up to 6 years.</li>
+      <li><b>Fees and payments</b> are kept for 5 years for accounting.</li>
+      <li><b>Backups</b> are overwritten within 14 days.</li>
+    </ul>
+    <p class="note">See also the <a href="/privacy">privacy notice</a>.</p>
   </article>`);
 }

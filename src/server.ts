@@ -29,7 +29,7 @@ import { type Who, canCast, usesCast, castOnly, homeFor, usesAdmin, AUTHORITY_KE
 import { matchReportPdf } from './pdf.ts';
 import { gateOn, setSetting, requestLink, useLink, viewerFor, endViewerSession, safeNext, signinPage, checkEmailPage, confirmLinkPage, linkProblemPage,
   adminContactsPage, contactsCsv, setBlocked, adminSettingsPage, saveLead, confirmLead, notifyLead } from './viewers.ts';
-import { termsPage, privacyPage, contactEmail } from './legal.ts';
+import { termsPage, privacyPage, deleteDataPage, contactEmail } from './legal.ts';
 import { sendMatchReport } from './notify.ts';
 import { startBackups } from './backup.ts';
 import * as docs from './docs.ts';
@@ -164,6 +164,7 @@ app.get<{ Params: { id: string } }>('/api/fixtures/:id/summary', (req, reply) =>
 app.get('/healthz', () => ({ ok: true }));
 app.get('/terms', (_req, reply) => sendHtml(reply, termsPage()));
 app.get('/privacy', (_req, reply) => sendHtml(reply, privacyPage()));
+app.get('/delete-data', (_req, reply) => sendHtml(reply, deleteDataPage()));
 
 // ---------- Email sign-in for viewers ----------
 const hits = new Map<string, number[]>();

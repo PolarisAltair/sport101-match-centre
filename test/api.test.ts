@@ -471,6 +471,8 @@ test('email sign-in: when switched on, visitors sign in by email link after acce
   assert.equal((await app.inject({ url: '/healthz' })).statusCode, 200);
   assert.equal((await app.inject({ url: '/terms' })).statusCode, 200);
   assert.match((await app.inject({ url: '/privacy' })).body, /info@sport101\.ae/);
+  const del = (await app.inject({ url: '/delete-data' })).body;
+  assert.match(del, /Delete my data/); assert.match(del, /Sport101 Officials/); assert.match(del, /info@sport101\.ae/);
   const ref = await login('sara.ref@example.com');
   assert.equal((await app.inject({ url: '/api/fixtures', headers: { authorization: `Bearer ${ref}` } })).statusCode, 200);
 
