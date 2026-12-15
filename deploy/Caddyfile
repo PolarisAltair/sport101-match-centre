@@ -7,7 +7,7 @@
 	handle @voice {
 		reverse_proxy livekit:7880
 	}
-	reverse_proxy app:3000
+	reverse_proxy sport101-app:3000
 	header {
 		Strict-Transport-Security "max-age=31536000"
 	}
@@ -34,6 +34,17 @@ www.sport101.net, sportclub101.com, www.sportclub101.com {
 # Studs & Straps (Polaris Altair) — a separate app on this server, reached over the
 # shared edge-net network. Keep this block: their site depends on it.
 beta.studsandstraps.com {
+	encode gzip
+	reverse_proxy studsandstraps-app:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+	}
+}
+
+# Studs & Straps (Polaris Altair) — now serving the real domain (migrated
+# off Shopify). Keep this alongside the beta block above: that one still
+# gets used for pre-release testing.
+studsandstraps.com, www.studsandstraps.com {
 	encode gzip
 	reverse_proxy studsandstraps-app:3000
 	header {

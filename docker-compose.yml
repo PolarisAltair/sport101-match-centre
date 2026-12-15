@@ -11,6 +11,11 @@ services:
     volumes:
       - ./data:/app/data          # the database
       - ./backups:/app/backups    # nightly copies, last 14 kept
+    # A name no other container uses: Caddy also sits on the shared edge-net network,
+    # where another project's service may be called "app" too.
+    networks:
+      default:
+        aliases: [sport101-app]
   # Voice comms (major games): our own media server. Started only once deploy/voice-setup.sh has run.
   livekit:
     image: livekit/livekit-server:v1.9.12
