@@ -70,7 +70,14 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
             "sudo /usr/local/sbin/sport101-release $ARG"
 
-      - name: Check the site answers
+      - name: Check it is Sport101 answering
         run: |
           sleep 10
-          curl -fsS -o /dev/null -w "app.sport101.ae: %{http_code}\n" https://app.sport101.ae/
+          for i in 1 2 3; do
+            body=$(curl -fsS https://app.sport101.ae/healthz || true)
+            echo "healthz: $body"
+            case "$body" in *'"ok":true'*) break;; esac
+            sleep 10
+          done
+          case "$body" in *'"ok":true'*) ;; *) echo "app.sport101.ae is not answering as Sport101"; exit 1;; esac
+          curl -sS -o /dev/null -w "home: %{http_code} -> %{redirect_url}\n" https://app.sport101.ae/
