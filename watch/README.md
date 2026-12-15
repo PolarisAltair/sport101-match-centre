@@ -32,6 +32,15 @@ Native SwiftUI app for watchOS 10+. It records the match on the wrist and upload
 cp rugby-match-centre/watch/RugbyRefWatch/*.swift "RugbyRefWatch/RugbyRefWatch Watch App/"
 ```
 
+## TestFlight (real watches)
+
+1. **Icon:** in the Xcode project open `Assets` → **AppIcon** and drag `watch/AppIcon-1024.png` into the 1024 slot (App Store Connect refuses an upload without it).
+2. **Signing:** target **RugbyRefWatch Watch App** → Signing & Capabilities → Team: the paid developer team (not "Personal Team"). Keep **HealthKit** and **Background Modes → Workout processing**, and the two Health descriptions in the Info tab (step 4 above): an upload without them is refused.
+3. **Version:** General tab → Version `1.0`, Build `1`. Raise Build for every upload.
+4. **App record:** App Store Connect → Apps → **+ New App** → platform iOS (watch-only apps are listed under iOS), name "Sport101 Ref Watch", bundle ID as shown in the General tab, SKU e.g. `sport101-ref-watch`.
+5. **Upload:** destination **Any watchOS Device (arm64)** → Product → **Archive** → Distribute App → **App Store Connect** → Upload. Export compliance: no non-exempt encryption.
+6. **Testers:** App Store Connect → the app → **TestFlight** → Internal Testing → add yourself. Install the TestFlight app on the iPhone paired with the watch; the watch app installs from there.
+
 ## Files
 
 | File | What it holds |
