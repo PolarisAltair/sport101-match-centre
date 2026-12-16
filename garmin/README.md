@@ -6,16 +6,18 @@ The referee app for Garmin watches: the match essentials.
 - **The referee's matches:** downloaded through the phone's Garmin Connect app.
 - **15s or 7s laws and half length,** chosen before kick-off.
 - **Clock:** kick-off, time off and time on, end of half, full time and extra time (knockout matches only, when level). It counts up or down and buzzes at the end of each half.
-- **Recording:** tries with the conversion shot clock (made or missed, and the kicker), penalty kicks at goal, drop goals, penalty tries and cards, all by shirt number.
-- **Sin bins:** a countdown on screen, with a buzz when the player can return.
+- **Recording:** tries with the conversion shot clock (made or missed, and the kicker), penalty kicks at goal, drop goals, penalty tries, cards and replacements (tactical, injury, HIA and blood timers). Number lists show each player's name from the team sheet (fetched once when a match is opened); players on the pitch come first, the others are marked "off" (for the player coming on, the bench comes first). Unscheduled matches: shirt numbers only.
+- **Sin bins:** a countdown on screen, with a buzz when the player can return; the match menu then offers **Back on** (or the line clears itself a minute later).
 - **Undo** of the last score or card.
 - **Submit** at full time.
 
 Everything is saved on the watch first. A Garmin has no internet of its own, so uploads go through the phone (Bluetooth and the Garmin Connect app). With the phone out of reach, the match carries on and uploads when the phone is back. Resending is always safe.
 
-It also records the match as an activity ("Rugby referee", with GPS), saved to Garmin Connect at full time (a Garmin can't run its own activity next to a Connect IQ app; Match menu → **Activity** turns it off), and sends the referee's steps, distance and heart rate (lowest, highest, average) to their referee page.
+It also records the match as an activity ("Rugby referee", with GPS), saved to Garmin Connect at full time (a Garmin can't run its own activity next to a Connect IQ app; Match menu → **Activity** turns it off), and sends the referee's steps, distance, calories and heart rate (lowest, highest, average) to their referee page.
 
-Replacements, HIA and blood timers, card reports and unscheduled matches stay on the phone app.
+Not on Garmin (the watch can't): saying a number by voice and dictated notes (add notes on the phone). Card reports stay on the phone app.
+
+**Watches:** Connect IQ 3.1 or later: fēnix 5 / 5 Plus and later, Forerunner 245 and later (745, 945, 255, 265, 955, 965), epix (Gen 2) and epix Pro, Venu 2 / 3, vívoactive 4 / 5, Instinct 2 (`manifest.xml`). Each must be downloaded in the SDK Manager (Devices) to build or export for it.
 
 ## Buttons
 

@@ -309,7 +309,7 @@ app.get<{ Querystring: { as?: string } }>('/api/fixtures', (req, reply) => {
 });
 
 // Garmin watches (Connect IQ): little memory, and every request goes through the phone's Garmin Connect app, so the
-// answer must be a small JSON object. The matches the referee records, without team sheets (shirt numbers only).
+// answer must be a small JSON object. The matches the referee records, without team sheets (fetched per match: /sheet).
 const slimRules = (r: any) => ({ format: r.format, periods: r.periods, periodMinutes: r.periodMinutes, conversionSeconds: r.conversionSeconds,
   penaltyKickSeconds: r.penaltyKickSeconds ?? 60, extraTimeMinutes: r.extraTimeMinutes ?? (r.format === '7s' ? 5 : 10), scoring: r.scoring,
   hiaMinutes: r.hiaMinutes ?? 12, bloodMinutes: r.bloodMinutes ?? 15,
@@ -324,6 +324,17 @@ app.get('/api/watch/fixtures', (req, reply) => {
     id: f.id, kickoff: f.kickoff, venue: f.venue ?? '', status: f.status, competition: f.competition,
     home: { name: f.home, short: f.home_short ?? '', colour: f.home_colour ?? '' }, away: { name: f.away, short: f.away_short ?? '', colour: f.away_colour ?? '' },
     rules: slimRules(rulesOf(f)), recorder: f.recorder_device ?? '', ko: isKnockout(f) })) };   // ko: extra time only in knockout matches
+});
+
+// A Garmin's team sheets, fetched once per match when it is opened (kept out of the match list to save memory):
+// [shirt, short name, 1 = starter] per team, e.g. [10, "A. Kassem", 1].
+app.get<{ Params: { id: string } }>('/api/watch/fixtures/:id/sheet', (req, reply) => {
+  const oid = official(req, reply); if (!oid) return;
+  const f = getFixture(Number(req.params.id));
+  if (!f || f.referee_id !== oid) return reply.code(404).send({ error: 'not_found' });
+  const short = (n: string) => { const w = String(n ?? '').trim().split(/\s+/); return (w.length > 1 ? `${w[0][0]}. ${w.at(-1)}` : w[0] ?? '').slice(0, 16); };
+  const side = (team: number) => sheet(f.id, team).map(p => [p.shirt, short(p.player_name), p.starter ? 1 : 0]);
+  return { home: side(f.home_team_id), away: side(f.away_team_id) };
 });
 
 /** Who records a match: the 4th official when one is appointed, otherwise the referee. */

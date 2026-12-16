@@ -101,6 +101,7 @@ class Store {
     function startFitness() {
         var info = ActivityMonitor.getInfo();
         m["fk"] = iso(); m["s0"] = info.steps; m["d0"] = info.distance;   // steps and distance (cm) so far today
+        m["k0"] = info.calories;                                         // calories so far today
         m["hmin"] = null; m["hmax"] = null; m["hs"] = 0; m["hn"] = 0;
         try { Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]); } catch (e) { }
         if (recordActivity && (Toybox has :ActivityRecording) && rec == null) {
@@ -130,7 +131,10 @@ class Store {
         var a = Activity.getActivityInfo();
         if (rec != null && a != null && a.elapsedDistance != null && a.elapsedDistance > 0) { dist = a.elapsedDistance.toNumber(); }   // GPS, metres
         else if (m["d0"] != null && info.distance >= m["d0"]) { dist = (info.distance - m["d0"]) / 100; }                            // from steps, cm
-        m["fe"] = iso(); m["steps"] = steps; m["dist"] = dist; m["gps"] = rec != null;
+        var kcal = null;
+        if (rec != null && a != null && a.calories != null && a.calories > 0) { kcal = a.calories; }
+        else if (m["k0"] != null && info.calories != null && info.calories >= m["k0"]) { kcal = info.calories - m["k0"]; }
+        m["fe"] = iso(); m["steps"] = steps; m["dist"] = dist; m["gps"] = rec != null; m["kcal"] = kcal;
         if (rec != null) {
             try { rec.stop(); rec.save(); } catch (e) { }
             rec = null;
@@ -408,6 +412,40 @@ class Store {
         }
         return out;
     }
+    /** Sin bin over: the player is back on. Only clears the line on the watch (as on the other watches); nothing is recorded. */
+    function binBackOn(id) { if (m["bon"] == null) { m["bon"] = []; } m["bon"].add(id); saveMeta(); }
+
+    // ---------- Team sheets: names, and who is on the pitch ----------
+    /** [[shirt, name, starter], ...] for a team, or [] (unscheduled match, no sheet, or not loaded yet). */
+    function sheetOf(team) {
+        var sh = m["sh"];
+        if (sh == null || !(sh instanceof Lang.Dictionary) || !(sh[team] instanceof Lang.Array)) { return []; }
+        return sh[team];
+    }
+    function nameOf(team, n) {
+        var sh = sheetOf(team);
+        for (var i = 0; i < sh.size(); i += 1) { if (sh[i][0] == n) { return sh[i][1]; } }
+        return null;
+    }
+    /** Shirt numbers on the pitch: the starters (or 1-15 / 1-7 without a sheet), then replacements, reds and sin bins. */
+    function onPitch(team) {
+        var on = []; var sh = sheetOf(team);
+        if (sh.size() > 0) { for (var i = 0; i < sh.size(); i += 1) { if (sh[i][2] == 1) { on.add(sh[i][0]); } } }
+        else { var k = m["fmt"].equals("7s") ? 7 : 15; for (var i = 1; i <= k; i += 1) { on.add(i); } }
+        var u = m["ud"];
+        for (var i = 0; i < u.size(); i += 1) {
+            var x = u[i];
+            if (x[7] || x[2] == null || !team.equals(x[2])) { continue; }
+            if (x[1].equals("sub")) {
+                if (x[4] != null) { on.remove(x[4]); }
+                if (x[8] != null && on.indexOf(x[8]) < 0) { on.add(x[8]); }
+            } else if (x[1].equals("card") && x[3].equals("red") && x[4] != null) { on.remove(x[4]); }
+        }
+        var b = bins();
+        for (var i = 0; i < b.size(); i += 1) { if (team.equals(b[i][0]) && b[i][1] != null && b[i][3] > 0) { on.remove(b[i][1]); } }
+        return on;
+    }
+
     /** HIA / blood: the player stays off. Only clears the timer on the watch; nothing is recorded. */
     function staysOff(id) { if (m["dis"] == null) { m["dis"] = []; } m["dis"].add(id); saveMeta(); }
     /** What was recorded, newest first: [minute, text]. */
@@ -473,6 +511,7 @@ class Store {
         for (var i = 0; i < u.size(); i += 1) {
             var x = u[i];
             if (x[7] || !x[1].equals("card")) { continue; }
+            if (m["bon"] != null && m["bon"].indexOf(x[0]) >= 0) { continue; }   // "Back on" pressed
             var mins = cards[x[3]] == null ? null : cardMinutes(x[3]);
             if (mins == null) { continue; }
             var left = cumBefore(x[5]) + x[6].toLong() + mins.toLong() * 60000l - now;
@@ -525,6 +564,8 @@ class Store {
 
     function sync() {
         if (busy || token == null) { return; }
+        // The open match's team sheets, once (player names in the number lists)
+        if (m != null && fid != null && fid > 0 && m["sh"] == null) { loadSheet(); return; }
         var w = orElse(get("work"), []);
         for (var i = 0; i < w.size(); i += 1) {
             var id = w[i];
@@ -543,6 +584,14 @@ class Store {
             }
             dropWork(id);
         }
+    }
+    hidden function loadSheet() {
+        busy = true;
+        ctx = { "what" => "sheet", "id" => fid };
+        Communications.makeWebRequest(server() + "api/watch/fixtures/" + fid + "/sheet", null,
+            { :method => Communications.HTTP_REQUEST_METHOD_GET,
+              :headers => { "Authorization" => "Bearer " + token },
+              :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON }, method(:onResponse));
     }
     hidden function sendEvents(id, x) {
         var from = x["sent"]; var to = from + 8; if (to > x["seq"]) { to = x["seq"]; }
@@ -574,6 +623,7 @@ class Store {
         if (x["steps"] != null) { b["steps"] = x["steps"]; }
         if (x["dist"] != null) { b["distanceM"] = x["dist"]; if (!x["gps"]) { b["distanceEstimated"] = true; } }
         if (x["hn"] != null && x["hn"] > 0) { b["hrMin"] = x["hmin"]; b["hrMax"] = x["hmax"]; b["hrAvg"] = x["hs"] / x["hn"]; }
+        if (x["kcal"] != null) { b["kcal"] = x["kcal"]; }
         busy = true;
         ctx = { "what" => "fitness", "id" => id };
         Communications.makeWebRequest(server() + "api/fixtures/" + id + "/fitness", b, post(), method(:onResponse));
@@ -635,6 +685,14 @@ class Store {
                 else { msg = "Upload: server said " + code; }
             }
             if (code == 200) { sync(); }
+        } else if (what.equals("sheet")) {
+            var x = meta(c["id"]);
+            if (x != null) {
+                // Not available (no sheet, or refused): numbers only, don't ask again
+                x["sh"] = (code == 200 && data instanceof Lang.Dictionary) ? data : { "home" => [], "away" => [] };
+                put("m" + c["id"], x);
+            }
+            sync();
         } else if (what.equals("fitness")) {
             var x = meta(c["id"]);
             if (x != null && (code == 200 || code == 400 || code == 404)) { x["fitDone"] = true; put("m" + c["id"], x); }   // done (or refused: don't retry)

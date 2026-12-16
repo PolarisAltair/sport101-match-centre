@@ -105,6 +105,14 @@ test('Garmin watch list: a small object, the matches the referee records, no tea
   assert.equal(f.home.sheet, undefined);
   assert.ok(r.body.length < 4000 * b.fixtures.length);
   assert.equal((await app.inject({ method: 'GET', url: '/api/watch/fixtures' })).statusCode, 401);
+  // Team sheets come per match: [shirt, short name, starter]
+  const sh = await app.inject({ method: 'GET', url: `/api/watch/fixtures/${f.id}/sheet`, headers: { authorization: `Bearer ${watch}` } });
+  assert.equal(sh.statusCode, 200);
+  const both = sh.json();
+  assert.ok(Array.isArray(both.home) && Array.isArray(both.away));
+  if (both.home.length) { const [n, name, st] = both.home[0]; assert.equal(typeof n, 'number'); assert.ok(name.length <= 16); assert.ok(st === 0 || st === 1); }
+  const other = one<{ id: number }>('SELECT id FROM fixtures WHERE referee_id IS NOT (SELECT id FROM officials WHERE email = ?) LIMIT 1', 'sara.ref@example.com');
+  if (other) assert.equal((await app.inject({ method: 'GET', url: `/api/watch/fixtures/${other.id}/sheet`, headers: { authorization: `Bearer ${watch}` } })).statusCode, 404);
 });
 
 test('referee fitness: only for their own match, sane numbers, replaced on resend, private', async () => {

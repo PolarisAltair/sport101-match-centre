@@ -258,12 +258,26 @@ function afterScore() {
     } else { WatchUi.popView(WatchUi.SLIDE_DOWN); }
 }
 
+/** Shirt numbers with the player's name from the team sheet. Players on the pitch come first (for the player coming on:
+    those off the pitch first); the others follow, marked, as the other watches grey them out. */
 function numberMenu(title, flow) {
-    var s = ref();
-    var n = s.m["fmt"].equals("7s") ? 12 : 23;
+    var s = ref(); var side = flow.side;
+    var nums = []; var sh = s.sheetOf(side);
+    if (sh.size() > 0) { for (var i = 0; i < sh.size(); i += 1) { nums.add(sh[i][0]); } }
+    else { var n = s.m["fmt"].equals("7s") ? 12 : 23; for (var i = 1; i <= n; i += 1) { nums.add(i); } }
+    var on = s.onPitch(side);
+    var bench = (flow instanceof SubFlow) && flow.step.equals("on");
     var menu = new WatchUi.Menu2({ :title => title });
     menu.addItem(new WatchUi.MenuItem("No number", null, -1, {}));
-    for (var i = 1; i <= n; i += 1) { menu.addItem(new WatchUi.MenuItem(i.toString(), null, i, {})); }
+    for (var pass = 0; pass < 2; pass += 1) {
+        for (var i = 0; i < nums.size(); i += 1) {
+            var here = on.indexOf(nums[i]) >= 0;
+            if ((pass == 0) != (bench ? !here : here)) { continue; }
+            var nm = s.nameOf(side, nums[i]);
+            var note = pass == 0 ? nm : (nm != null ? nm + ", " : "") + (here ? "on pitch" : "off");
+            menu.addItem(new WatchUi.MenuItem(nums[i].toString(), note, nums[i], {}));
+        }
+    }
     WatchUi.switchToView(menu, new NumberDelegate(flow), WatchUi.SLIDE_LEFT);
 }
 
@@ -344,6 +358,14 @@ function showMatchMenu() {
         } else {
             menu.addItem(new WatchUi.MenuItem("End " + s.name(p), null, :endhalf, {}));
         }
+        var bb = s.bins();
+        for (var i = 0; i < bb.size(); i += 1) {
+            var x = bb[i];
+            if (x[3] > 0) { continue; }
+            var tag = x[2].equals("yellow") ? "YC" : (x[2].equals("red20") ? "20R" : "RC");
+            menu.addItem(new WatchUi.MenuItem("Back on: " + teamShort(s.fx[x[0]]) + (x[1] != null ? " " + x[1] : ""),
+                tag + " time served", "b" + x[4], {}));
+        }
         var t = s.temps();
         for (var i = 0; i < t.size(); i += 1) {
             var x = t[i];
@@ -392,7 +414,8 @@ class MatchMenuDelegate extends WatchUi.Menu2InputDelegate {
         else if (id == :fulltime) { switchConfirm("Full time?", :fulltime); }
         else if (id == :undo) { s.undoLast(); WatchUi.popView(WatchUi.SLIDE_DOWN); }
         else if (id instanceof Lang.String) {
-            // Back on (the id of the HIA or blood replacement), or "x" + id: stays off
+            // "b" + id: sin bin over, back on; the id of an HIA or blood replacement: back on; "x" + id: stays off
+            if (id.substring(0, 1).equals("b")) { s.binBackOn(id.substring(1, id.length())); WatchUi.popView(WatchUi.SLIDE_DOWN); return; }
             var stays = id.substring(0, 1).equals("x");
             var t = s.temps();
             for (var i = 0; i < t.size(); i += 1) {
