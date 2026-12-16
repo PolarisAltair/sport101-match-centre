@@ -113,8 +113,33 @@ function kickoffLabel(iso) {
 function colourOf(hex, fallback) {
     if (hex == null || hex.length() != 7) { return fallback; }
     var n = hex.substring(1, 7).toNumberWithBase(16);
-    return n == null ? fallback : n;
+    if (n == null) { return fallback; }
+    return lowColourScreen() ? vivid(n) : n;
 }
+
+/** Memory-in-pixel screens (Forerunner 255/745, fenix 6/7, Instinct) show 64 colours: a muted jersey colour such as
+    #C0392B is rounded to a brownish 0xAA5555. AMOLED screens (epix, Venu, Forerunner 265/965) show it as it is. */
+function lowColourScreen() {
+    var ds = System.getDeviceSettings();
+    return !((ds has :requiresBurnInProtection) && ds.requiresBurnInProtection);
+}
+
+/** The jersey colours of the Match Centre (src/ruleset.ts JERSEY_COLOURS) and of the watch (Store.mc COLOURS) as they should look on a 64-colour
+    screen, so each stays itself and no two look alike (black becomes dark grey to show on the black background).
+    Any other colour is rounded to the nearest of the four levels those screens have (0x00, 0x55, 0xAA, 0xFF). */
+function vivid(n) {
+    var map = { 0xd32f2f => 0xFF0000, 0x7b1f2b => 0xAA0000, 0xf57c00 => 0xFF5500, 0xf2b705 => 0xFFAA00,
+                0xffe14d => 0xFFFF00, 0x2e7d32 => 0x00AA00, 0x7cc576 => 0x55FF55, 0x5aa9ff => 0x55AAFF,
+                0x1e5bd6 => 0x0055FF, 0x1b2a4a => 0x0000AA, 0x6a3fa0 => 0x5500AA, 0xe75a9b => 0xFF55AA,
+                0x111111 => 0x555555, 0x8a8f93 => 0xAAAAAA, 0xf4f4f4 => 0xFFFFFF,
+                // the watch's own colours for unscheduled matches (Store.mc COLOURS)
+                0xfbc02d => 0xFFFF00, 0x212121 => 0x555555, 0xfafafa => 0xFFFFFF, 0xef6c00 => 0xFF5500,
+                0x4fc3f7 => 0x55AAFF, 0x6a1b9a => 0x5500AA, 0xc9a227 => 0xFFAA00 };
+    var m = map[n];
+    if (m != null) { return m; }
+    return (level((n >> 16) & 0xFF) << 16) | (level((n >> 8) & 0xFF) << 8) | level(n & 0xFF);
+}
+function level(v) { return v < 0x2B ? 0x00 : (v < 0x80 ? 0x55 : (v < 0xD5 ? 0xAA : 0xFF)); }
 
 /** 83400 -> "01:23"; below zero -> "+00:12" (time over). */
 function mmss(ms) {
