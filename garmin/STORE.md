@@ -28,6 +28,8 @@ Everything is saved on the watch first and sent through your phone's Garmin Conn
 
 Requires a referee account on the Sport101 Match Centre, given by your union or league.
 
+**What's new (1.1.0):** Player names from the team sheet in the number lists (players on the pitch first); Back on for sin bins; calories with your match fitness; team colours shown true on every screen; fēnix 5, Forerunner 745, epix Pro and more watches supported.
+
 **What's new (1.0.0):** First version.
 
 **Permissions shown to users:**

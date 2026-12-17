@@ -2,7 +2,7 @@
 <!-- Sport101 Ref for Garmin watches (Connect IQ). Products: in VS Code run "Monkey C: Edit Products" to tick every
      watch that can run it; the list below is a starting set. -->
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="33ac906e67e74481a56c3e58d8d2d900" type="watch-app" name="@Strings.AppName" entry="RefApp" version="1.0.0" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.1.0">
+    <iq:application id="33ac906e67e74481a56c3e58d8d2d900" type="watch-app" name="@Strings.AppName" entry="RefApp" version="1.1.0" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.1.0">
         <iq:products>
             <iq:product id="fenix5"/>
             <iq:product id="fenix5s"/>
