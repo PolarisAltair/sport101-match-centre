@@ -31,6 +31,16 @@ www.sport101.net, sportclub101.com, www.sportclub101.com {
 	redir https://sport101.net{uri} permanent
 }
 
+# The demo copy (demo data, email off). Needs a DNS A record for demo.sport101.ae.
+{$DEMO_DOMAIN:demo.sport101.ae} {
+	encode gzip
+	reverse_proxy sport101-demo:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Robots-Tag "noindex, nofollow"
+	}
+}
+
 # Studs & Straps (Polaris Altair) — a separate app on this server, reached over the
 # shared edge-net network. Keep this block: their site depends on it.
 beta.studsandstraps.com {

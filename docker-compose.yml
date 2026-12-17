@@ -16,6 +16,22 @@ services:
     networks:
       default:
         aliases: [sport101-app]
+  # demo.sport101.ae: a second copy of the app with its own database (demo data) and settings (.env.demo, made by
+  # deploy/demo-setup.sh). Email is off: it only writes to the log. Started only once .env.demo exists.
+  demo:
+    build: .
+    profiles: ["demo"]
+    restart: unless-stopped
+    env_file: .env.demo
+    environment:
+      NODE_ENV: production
+      MAIL_MODE: log
+    volumes:
+      - ./demo/data:/app/data
+      - ./demo/backups:/app/backups
+    networks:
+      default:
+        aliases: [sport101-demo]
   # Voice comms (major games): our own media server. Started only once deploy/voice-setup.sh has run.
   livekit:
     image: livekit/livekit-server:v1.9.12
