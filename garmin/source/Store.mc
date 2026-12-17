@@ -173,10 +173,10 @@ class Store {
         fid = f["id"];
         fx = f;
         m = get("m" + fid);
-        // A different match under the same number (a test match deleted and made again): the server has it as a new,
-        // scheduled match at another time. Start afresh instead of showing the old one.
-        if (m != null && m["fx"] != null && "scheduled".equals(f["status"]) && m["fx"]["kickoff"] != null
-            && !m["fx"]["kickoff"].equals(f["kickoff"]) && (m["end"] || m["sub"] > 0)) {
+        // A different match under the same number (a test match deleted and made again): the server once accepted this
+        // match's events, yet lists it as not started. Start afresh instead of showing the old one. (A match recorded
+        // offline and never uploaded has nothing accepted yet, so it is kept.)
+        if (m != null && "scheduled".equals(f["status"]) && m["ok"] != null && m["ok"] > 0) {
             for (var i = 0; i < m["seq"]; i += 1) { del("e" + fid + "_" + i); }
             del("m" + fid); dropWork(fid); m = null;
         }
