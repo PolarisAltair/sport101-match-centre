@@ -173,6 +173,13 @@ class Store {
         fid = f["id"];
         fx = f;
         m = get("m" + fid);
+        // A different match under the same number (a test match deleted and made again): the server has it as a new,
+        // scheduled match at another time. Start afresh instead of showing the old one.
+        if (m != null && m["fx"] != null && "scheduled".equals(f["status"]) && m["fx"]["kickoff"] != null
+            && !m["fx"]["kickoff"].equals(f["kickoff"]) && (m["end"] || m["sub"] > 0)) {
+            for (var i = 0; i < m["seq"]; i += 1) { del("e" + fid + "_" + i); }
+            del("m" + fid); dropWork(fid); m = null;
+        }
         if (m == null) {
             var r = f["rules"];
             m = { "seq" => 0, "period" => 0, "run" => false, "acc" => 0, "since" => 0l, "lens" => [], "end" => false,
@@ -508,6 +515,7 @@ class Store {
     /** Sin bins and timed cards: [team, player, colour, ms left]. Shown until a minute after time is up. */
     function bins() {
         var out = []; var u = m["ud"]; var cards = rules()["cards"]; var now = cumNow();
+        if (m["end"]) { return out; }   // nothing to count down after full time
         for (var i = 0; i < u.size(); i += 1) {
             var x = u[i];
             if (x[7] || !x[1].equals("card")) { continue; }
