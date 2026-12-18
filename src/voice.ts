@@ -29,7 +29,8 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const TOKEN_HOURS = 4;
 
 export type VoiceMode = 'open' | 'ptt' | 'listen';
-export const roomOf = (fixtureId: number) => `match-${fixtureId}`;
+// ROOM_PREFIX keeps a second copy of the app (the demo) out of the live site's rooms on the shared media server.
+export const roomOf = (fixtureId: number) => `${process.env.ROOM_PREFIX ?? ''}match-${fixtureId}`;
 
 /** League administrators of the competition (and UAERF) switch voice on for major games. */
 export const canSwitchVoice = (w: Who, compId: number) => fedFor(w, sportOfComp(compId)) || w.leagueOrgs.includes(one('SELECT organisation_id FROM competitions WHERE id = ?', compId)?.organisation_id);

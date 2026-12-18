@@ -26,6 +26,8 @@ services:
     environment:
       NODE_ENV: production
       MAIL_MODE: log
+      LIVEKIT_API_URL: http://livekit:7880   # the same media server as the live site
+      ROOM_PREFIX: demo-                     # its own rooms there: demo match 12 never joins live match 12
     volumes:
       - ./demo/data:/app/data
       - ./demo/backups:/app/backups

@@ -111,7 +111,7 @@ export function removeCamera(fixtureId: number, cameraId: number, by: string) {
 // ---------- Live from the camera page (our media server) ----------
 // The phone's camera and microphone go straight to the match's camera room; the match page plays them. Phones send
 // several sizes (simulcast) and each viewer gets the size its screen tile needs, which keeps the bandwidth down.
-export const camRoom = (fixtureId: number) => `cams-${fixtureId}`;
+export const camRoom = (fixtureId: number) => `${process.env.ROOM_PREFIX ?? ''}cams-${fixtureId}`;
 export const liveReady = () => voiceReady();
 /** Starts (or restarts) this browser's live camera. Returns what the phone needs to join. */
 export function startLiveCamera(f: { id: number; status: string }, b: { name?: unknown; agree?: unknown }, token: string, ip: string) {
